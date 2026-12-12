@@ -336,7 +336,8 @@ function escapeHTML(value) {
     .catch((error) => {
   document.body.insertAdjacentHTML(
     "beforeend",
-    '<p>Firebase認証エラー: ' + error.code + '</p>'
+    '<p>認証エラー: ' + error.code +
+    '<br>' + error.message + '</p>'
   );
   console.error("Firebase認証エラー:", error);
 });
