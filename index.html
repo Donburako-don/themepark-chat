@@ -453,6 +453,12 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 
 let selectedAttributes = [];
+  
+let skipConfirm = false;
+let leaveConfirm = false;
+let skipConfirmTimer = null;
+let leaveConfirmTimer = null;
+
 let currentRoomId = null;
 let lastMessageId = 0;
 let matching = false;
@@ -472,12 +478,30 @@ const setupSections = [
 ].slice(0, 2);
 
 function showSetup() {
+  clearTimeout(skipConfirmTimer);
+  clearTimeout(leaveConfirmTimer);
+
+  skipConfirm = false;
+  leaveConfirm = false;
+
+  $("skipButton").textContent = "次の人を探す";
+  $("leaveButton").textContent = "チャットを終了";
+
   setupSections.forEach(section => section.hidden = false);
   chatPanel.hidden = true;
   startButton.disabled = false;
 }
 
 function showChat(title) {
+  clearTimeout(skipConfirmTimer);
+  clearTimeout(leaveConfirmTimer);
+
+  skipConfirm = false;
+  leaveConfirm = false;
+
+  $("skipButton").textContent = "次の人を探す";
+  $("leaveButton").textContent = "チャットを終了";
+
   setupSections.forEach(section => section.hidden = true);
   chatPanel.hidden = false;
   $("chatTitle").textContent = title;
@@ -567,10 +591,33 @@ async function startMatching() {
 
     if (data.status === "matched") {
       matching = false;
-      currentRoomId = data.room_id;
-      chatting = true;
-      $("chatTitle").textContent = "マッチしました！";
-      $("chatStatus").textContent = "相手とつながりました。";
+      
+currentRoomId = data.room_id;
+chatting = true;
+
+const { data: partner, error: partnerError } =
+  await supabase.rpc("get_chat_partner_info", {
+    p_room_id: currentRoomId
+  });
+
+if (partnerError) {
+  $("chatTitle").textContent = "匿名さん";
+  $("chatPartnerInfo").textContent = "共通の属性を確認できません";
+  console.error(partnerError);
+} else {
+  $("chatTitle").textContent =
+    partner.nickname || "匿名さん";
+
+  const attributes = partner.shared_attributes || [];
+
+  $("chatPartnerInfo").textContent =
+    attributes.length > 0
+      ? "共通の属性：" + attributes.join("・")
+      : "共通の属性なし";
+}
+
+$("chatStatus").textContent = "相手とつながりました。";
+
       lastMessageId = 0;
       chatTimer = setInterval(updateChat, 1500);
       await updateChat();
