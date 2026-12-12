@@ -280,130 +280,335 @@ input, select {
 
 </main>
 
-<script>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const SUPABASE_URL = "https://nsmfvcthfgufmuzpugcb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Rd76kQLqrWV3x6t-waTR5w_KBkmMcMV";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+
+let selectedAttributes = [];
+let currentRoomId = null;
+let lastMessageId = 0;
+let matching = false;
+let chatting = false;
+let stoppedByMe = false;
+let matchTimer = null;
+let chatTimer = null;
+
+const startButton = $("startButton");
+const chatPanel = $("chatPanel");
+const message = $("message");
+const summary = $("summary");
+const chatMessages = $("chatMessages");
+
+const setupSections = [
+  ...document.querySelectorAll("main > section.card")
+].slice(0, 2);
+
+function showSetup() {
+  setupSections.forEach(section => section.hidden = false);
+  chatPanel.hidden = true;
+  startButton.disabled = false;
+}
+
+function showChat(title) {
+  setupSections.forEach(section => section.hidden = true);
+  chatPanel.hidden = false;
+  $("chatTitle").textContent = title;
+}
+
+function getAttributes() {
+  const result = [];
+
+  document.querySelectorAll(".chips").forEach(group => {
+    const area = group.dataset.group;
+
+    group.querySelectorAll(".chip.selected").forEach(button => {
+      result.push(area + button.textContent.trim());
+    });
+  });
+
+  const other = $("other").value.trim();
+
+  if (other) {
+    result.push("その他:" + other);
+  }
+
+  return [...new Set(result)];
+}
+
+function addMessage(item) {
+  const line = document.createElement("div");
+  line.style.padding = "8px";
+  line.style.marginBottom = "7px";
+  line.style.background = "#fff";
+  line.style.borderRadius = "9px";
+
+  const sender = document.createElement("strong");
+  sender.textContent =
+    item.sender_id === currentUserId ? "あなた" : "相手";
+
+  const body = document.createElement("div");
+  body.textContent = item.body;
+  body.style.whiteSpace = "pre-wrap";
+  body.style.overflowWrap = "anywhere";
+
+  line.append(sender, body);
+  chatMessages.appendChild(line);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+let currentUserId = null;
+
+async function startMatching() {
+  if (matching) return;
+
+  matching = true;
+  chatting = false;
+  stoppedByMe = false;
+  currentRoomId = null;
+  lastMessageId = 0;
+
+  clearTimeout(matchTimer);
+  clearInterval(chatTimer);
+
+  showChat("マッチング中…");
+  chatMessages.replaceChildren();
+  $("chatStatus").textContent = "共通の属性を持つ人を探しています…";
+
+  const nickname = $("nickname").value.trim() || null;
+  const ageValue = $("age").value;
+  const age = ageValue ? Number(ageValue) : null;
+  const gender = $("gender").value || null;
+
+  async function search() {
+    if (!matching) return;
+
+    const { data, error } = await supabase.rpc("start_matching", {
+      p_attributes: selectedAttributes,
+      p_nickname: nickname,
+      p_age: age,
+      p_gender: gender
+    });
+
+    if (error) {
+      matching = false;
+      $("chatStatus").textContent = "エラー：" + error.message;
+      return;
+    }
+
+    if (data.status === "matched") {
+      matching = false;
+      currentRoomId = data.room_id;
+      chatting = true;
+      $("chatTitle").textContent = "マッチしました！";
+      $("chatStatus").textContent = "相手とつながりました。";
+      lastMessageId = 0;
+      chatTimer = setInterval(updateChat, 1500);
+      await updateChat();
+      return;
+    }
+
+    $("chatStatus").textContent =
+      "相手を探しています…\nそのままお待ちください。";
+
+    matchTimer = setTimeout(search, 2500);
+  }
+
+  await search();
+}
+
+async function updateChat() {
+  if (!chatting || !currentRoomId) return;
+
+  const roomId = currentRoomId;
+
+  const { data: status, error: statusError } =
+    await supabase.rpc("get_room_status", {
+      p_room_id: roomId
+    });
+
+  if (statusError) {
+    $("chatStatus").textContent = "接続を確認しています…";
+    return;
+  }
+
+  if (status.status !== "active") {
+    clearInterval(chatTimer);
+    chatting = false;
+    currentRoomId = null;
+
+    if (!stoppedByMe) {
+      $("chatTitle").textContent = "相手が退出しました";
+      $("chatStatus").textContent =
+        "相手がチャットを終了しました。次の相手を探しています…";
+
+      await startMatching();
+    }
+
+    return;
+  }
+
+  const { data, error } = await supabase.rpc("get_chat_messages", {
+    p_room_id: roomId,
+    p_after_id: lastMessageId
+  });
+
+  if (error) {
+    $("chatStatus").textContent = "メッセージ取得エラー：" + error.message;
+    return;
+  }
+
+  for (const item of data || []) {
+    addMessage(item);
+    lastMessageId = Math.max(lastMessageId, Number(item.id));
+  }
+}
+
+async function sendMessage() {
+  if (!chatting || !currentRoomId) return;
+
+  const body = $("chatInput").value.trim();
+  if (!body) return;
+
+  $("sendButton").disabled = true;
+
+  const { error } = await supabase.rpc("send_chat_message", {
+    p_room_id: currentRoomId,
+    p_body: body
+  });
+
+  $("sendButton").disabled = false;
+
+  if (error) {
+    $("chatStatus").textContent = "送信エラー：" + error.message;
+    return;
+  }
+
+  $("chatInput").value = "";
+  await updateChat();
+}
+
+async function skipChat() {
+  if (!currentRoomId || !chatting) return;
+
+  const roomId = currentRoomId;
+
+  chatting = false;
+  clearInterval(chatTimer);
+
+  const { error } = await supabase.rpc("leave_chat", {
+    p_room_id: roomId,
+    p_skip: true
+  });
+
+  currentRoomId = null;
+
+  if (error) {
+    $("chatStatus").textContent = "スキップエラー：" + error.message;
+    return;
+  }
+
+  await startMatching();
+}
+
+async function leaveChat() {
+  stoppedByMe = true;
+  matching = false;
+  chatting = false;
+
+  clearTimeout(matchTimer);
+  clearInterval(chatTimer);
+
+  if (currentRoomId) {
+    await supabase.rpc("leave_chat", {
+      p_room_id: currentRoomId,
+      p_skip: false
+    });
+  }
+
+  currentRoomId = null;
+  showSetup();
+
+  message.textContent = "チャットを終了しました。";
+  $("chatStatus").textContent = "";
+}
+
 document.querySelectorAll(".chip").forEach(button => {
   button.addEventListener("click", () => {
     button.classList.toggle("selected");
   });
 });
 
-document.getElementById("startButton").addEventListener("click", () => {
-  const selected = [];
+startButton.addEventListener("click", async () => {
+  selectedAttributes = getAttributes();
 
-  document.querySelectorAll(".chips").forEach(group => {
-    const area = group.dataset.group;
-
-    group.querySelectorAll(".chip.selected").forEach(button => {
-      selected.push(area + button.textContent);
-    });
-  });
-
-  const other = document.getElementById("other").value.trim();
-
-  if (other) {
-    selected.push("その他:" + other);
-  }
-
-  const message = document.getElementById("message");
-  const summary = document.getElementById("summary");
-
-  if (selected.length === 0) {
+  if (selectedAttributes.length === 0) {
     message.textContent = "属性を1つ以上選択してください。";
-    summary.innerHTML = "";
+    summary.replaceChildren();
     return;
   }
 
-  message.textContent =
-    "属性を選択しました。\nマッチング機能は現在準備中です。";
-
   summary.innerHTML =
     '<div class="selected-summary"><strong>選択した属性</strong><br>' +
-    selected.map(escapeHTML).join("<br>") +
+    selectedAttributes.map(value =>
+      value.replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char])
+    ).join("<br>") +
     "</div>";
+
+  startButton.disabled = true;
+  await startMatching();
 });
 
-function escapeHTML(value) {
-  return value.replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
-</script>
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-  import {
-    getAuth,
-    signInAnonymously
-  } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-  import {
-    getDatabase
-  } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+$("sendButton").addEventListener("click", sendMessage);
+$("skipButton").addEventListener("click", skipChat);
+$("leaveButton").addEventListener("click", leaveChat);
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyBsbOz4FLG_l5SFnVvF5GswBHBDov8hZGk",
-    authDomain: "themepark-chat.firebaseapp.com",
-    databaseURL: "https://themepark-chat-default-rtdb.asia-southeast1.firebasedatabase.app/",
-    projectId: "themepark-chat",
-    storageBucket: "themepark-chat.firebasestorage.app",
-    messagingSenderId: "859617640455",
-    appId: "1:859617640455:web:51a26f86095514276eaaa2"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getDatabase(app);
-
-  signInAnonymously(auth)
-    .then(() => {document.body.insertAdjacentHTML(
-  "beforeend",
-  '<p id="firebase-status">Firebase匿名認証に成功しました！</p>'
-);
-    })
-    .catch((error) => {
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    '<p>認証エラー: ' + error.code +
-    '<br>' + error.message + '</p>'
-  );
-  console.error("Firebase認証エラー:", error);
+$("chatInput").addEventListener("keydown", event => {
+  if (event.key === "Enter") sendMessage();
 });
-</script>
-  <script type="module">
-  import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-  const SUPABASE_URL = "https://nsmfvcthfgufmuzpugcb.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_Rd76kQLqrWV3x6t-waTR5w_KBkmMcMV";
+async function initialize() {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession();
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+  if (sessionError) {
+    message.textContent = "認証確認エラー：" + sessionError.message;
+    return;
+  }
 
-  async function testSupabase() {
-    const status = document.createElement("p");
-    status.id = "supabase-status";
-    status.style.textAlign = "center";
-    status.style.fontSize = "13px";
-    document.body.appendChild(status);
+  let user = sessionData.session?.user;
 
-    status.textContent = "Supabaseに接続中…";
-
+  if (!user) {
     const { data, error } = await supabase.auth.signInAnonymously();
 
     if (error) {
-      status.textContent = "Supabase認証エラー：" + error.message;
-      console.error(error);
+      message.textContent = "認証エラー：" + error.message;
       return;
     }
 
-    status.textContent = "Supabase匿名認証に成功しました！";
-    console.log("Supabase user ID:", data.user.id);
-
-    window.supabaseClient = supabase;
+    user = data.user;
   }
 
-  testSupabase();
+  currentUserId = user.id;
+  message.textContent = "準備完了！属性を選択してください。";
+}
+
+initialize();
 </script>
+</body>
+</html>
 </body>
 </html>
 </body>
