@@ -303,6 +303,37 @@ function escapeHTML(value) {
   })[char]);
 }
 </script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+  import {
+    getAuth,
+    signInAnonymously
+  } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+  import {
+    getDatabase
+  } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
 
+  const firebaseConfig = {
+    apiKey: "AIzaSyBsbOz4FLG_l5SFnVvF5GswBHBDov8hZGk",
+    authDomain: "themepark-chat.firebaseapp.com",
+    databaseURL: "https://themepark-chat-default-rtdb.asia-southeast1.firebasedatabase.app/",
+    projectId: "themepark-chat",
+    storageBucket: "themepark-chat.firebasestorage.app",
+    messagingSenderId: "859617640455",
+    appId: "1:859617640455:web:51a26f86095514276eaaa2"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  signInAnonymously(auth)
+    .then(() => {
+      console.log("Firebase匿名認証に成功しました");
+    })
+    .catch((error) => {
+      console.error("Firebase認証エラー:", error);
+    });
+</script>
 </body>
 </html>
