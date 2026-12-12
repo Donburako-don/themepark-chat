@@ -1,0 +1,308 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff4f8">
+<title>テーマパークのオタクとランダムチャット</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px 16px 48px;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  color: #514653;
+  background: linear-gradient(145deg, #fff4f8, #f4f1ff);
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+header {
+  text-align: center;
+  padding: 20px 8px 24px;
+}
+
+h1 {
+  font-size: 25px;
+  line-height: 1.5;
+  color: #8b6d91;
+  margin: 0 0 8px;
+}
+
+header p {
+  font-size: 13px;
+  color: #96899a;
+  line-height: 1.7;
+}
+
+.card {
+  background: rgba(255,255,255,.9);
+  border-radius: 20px;
+  padding: 22px 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 5px 20px rgba(150,120,160,.08);
+}
+
+h2 {
+  font-size: 16px;
+  margin: 0 0 16px;
+  color: #80658a;
+}
+
+.optional {
+  font-size: 11px;
+  color: #aaa0ad;
+  font-weight: normal;
+  margin-left: 5px;
+}
+
+.field {
+  margin-bottom: 15px;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 7px;
+  color: #766b79;
+}
+
+input, select {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid #eadfea;
+  border-radius: 11px;
+  background: #fff;
+  color: #514653;
+  font-size: 15px;
+}
+
+.hint {
+  font-size: 12px;
+  color: #a398a6;
+  line-height: 1.6;
+  margin: -5px 0 14px;
+}
+
+.group-title {
+  font-size: 14px;
+  font-weight: bold;
+  margin: 18px 0 10px;
+  color: #8a748f;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.chip {
+  border: 1px solid #eadfea;
+  border-radius: 999px;
+  padding: 9px 15px;
+  background: #fff;
+  color: #766b79;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip.selected {
+  background: #f0e4f5;
+  border-color: #c9a8d5;
+  color: #795887;
+  font-weight: bold;
+}
+
+.other-area {
+  margin-top: 18px;
+}
+
+.main-button {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 15px;
+  background: #c9a8d5;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.message {
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 14px;
+  color: #887b8d;
+  white-space: pre-line;
+}
+
+.selected-summary {
+  background: #faf6fb;
+  border-radius: 12px;
+  padding: 13px;
+  font-size: 13px;
+  line-height: 1.8;
+  margin-top: 12px;
+  color: #77677e;
+}
+
+.footer {
+  text-align: center;
+  font-size: 11px;
+  color: #aa9eac;
+  line-height: 1.8;
+  padding: 8px;
+}
+</style>
+</head>
+
+<body>
+<main class="container">
+
+<header>
+  <h1>テーマパークの<br>オタクとランダムチャット</h1>
+</header>
+
+<section class="card">
+  <h2>プロフィール <span class="optional">任意</span></h2>
+
+  <div class="field">
+    <label for="nickname">名前・ニックネーム</label>
+    <input id="nickname" type="text" maxlength="20" placeholder="ニックネーム">
+  </div>
+
+  <div class="field">
+    <label for="age">年齢</label>
+    <input id="age" type="number" min="1" max="120" placeholder="年齢">
+  </div>
+
+  <div class="field">
+    <label for="gender">性別</label>
+    <select id="gender">
+      <option value="">選択しない</option>
+      <option value="女性">女性</option>
+      <option value="男性">男性</option>
+      <option value="その他">その他</option>
+      <option value="回答しない">回答しない</option>
+    </select>
+  </div>
+</section>
+
+<section class="card">
+  <h2>当てはまる属性を選択</h2>
+  <p class="hint">
+    複数選択可能。1つでも共通しているジャンルがあるとマッチします。
+  </p>
+
+  <div class="group-title">東</div>
+  <div class="chips" data-group="東">
+    <button class="chip" type="button">ダンサー</button>
+    <button class="chip" type="button">アクター</button>
+    <button class="chip" type="button">中身</button>
+    <button class="chip" type="button">フェイス</button>
+    <button class="chip" type="button">外キャス</button>
+    <button class="chip" type="button">シンガー</button>
+  </div>
+
+  <div class="group-title">西</div>
+  <div class="chips" data-group="西">
+    <button class="chip" type="button">ダンサー</button>
+    <button class="chip" type="button">アクター</button>
+    <button class="chip" type="button">中身</button>
+    <button class="chip" type="button">フェイス</button>
+    <button class="chip" type="button">外キャス</button>
+    <button class="chip" type="button">シンガー</button>
+  </div>
+
+  <div class="other-area">
+    <div class="group-title">その他（自由入力）</div>
+    <input id="other" type="text" maxlength="30" placeholder="属性を入力">
+  </div>
+</section>
+
+<section class="card">
+  <button class="main-button" id="startButton" type="button">
+    マッチングを始める
+  </button>
+
+  <div class="message" id="message">
+    属性を1つ以上選択してください。
+  </div>
+
+  <div id="summary"></div>
+</section>
+
+<div class="footer">
+  プロフィールは任意です。<br>
+  現在は動作確認用の試作版です。
+</div>
+
+</main>
+
+<script>
+document.querySelectorAll(".chip").forEach(button => {
+  button.addEventListener("click", () => {
+    button.classList.toggle("selected");
+  });
+});
+
+document.getElementById("startButton").addEventListener("click", () => {
+  const selected = [];
+
+  document.querySelectorAll(".chips").forEach(group => {
+    const area = group.dataset.group;
+
+    group.querySelectorAll(".chip.selected").forEach(button => {
+      selected.push(area + button.textContent);
+    });
+  });
+
+  const other = document.getElementById("other").value.trim();
+
+  if (other) {
+    selected.push("その他:" + other);
+  }
+
+  const message = document.getElementById("message");
+  const summary = document.getElementById("summary");
+
+  if (selected.length === 0) {
+    message.textContent = "属性を1つ以上選択してください。";
+    summary.innerHTML = "";
+    return;
+  }
+
+  message.textContent =
+    "属性を選択しました。\nマッチング機能は現在準備中です。";
+
+  summary.innerHTML =
+    '<div class="selected-summary"><strong>選択した属性</strong><br>' +
+    selected.map(escapeHTML).join("<br>") +
+    "</div>";
+});
+
+function escapeHTML(value) {
+  return value.replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+</script>
+
+</body>
+</html>
