@@ -328,8 +328,10 @@ function escapeHTML(value) {
   const db = getDatabase(app);
 
   signInAnonymously(auth)
-    .then(() => {
-      console.log("Firebase匿名認証に成功しました");
+    .then(() => {document.body.insertAdjacentHTML(
+  "beforeend",
+  '<p id="firebase-status">Firebase匿名認証に成功しました！</p>'
+);
     })
     .catch((error) => {
       console.error("Firebase認証エラー:", error);
