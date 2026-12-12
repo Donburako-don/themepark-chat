@@ -551,10 +551,34 @@ function addMessage(item) {
 
 
 let currentUserId = null;
+let heartbeatTimer = null;
 
+async function sendHeartbeat() {
+  if (!currentUserId) return;
+
+  const { error } = await supabase.rpc("heartbeat_chat");
+
+  if (error) {
+    console.error("接続確認エラー：", error);
+  }
+}
+  function startHeartbeat() {
+  clearInterval(heartbeatTimer);
+
+  sendHeartbeat();
+
+  heartbeatTimer = setInterval(() => {
+    sendHeartbeat();
+  }, 15000);
+}
+
+function stopHeartbeat() {
+  clearInterval(heartbeatTimer);
+  heartbeatTimer = null;
+}
 async function startMatching() {
   if (matching) return;
-
+startHeartbeat();
   matching = true;
   chatting = false;
   stoppedByMe = false;
@@ -733,6 +757,7 @@ async function leaveChat() {
   chatting = false;
 
   clearTimeout(matchTimer);
+  stopHeartbeat();
   clearInterval(chatTimer);
 
   if (currentRoomId) {
