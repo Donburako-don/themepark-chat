@@ -342,5 +342,40 @@ function escapeHTML(value) {
   console.error("Firebase認証エラー:", error);
 });
 </script>
+  <script type="module">
+  import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+  const SUPABASE_URL = "https://nsmfvcthfgufmuzpugcb.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_Rd76kQLqrWV3x6t-waTR5w_KBkmMcMV";
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  async function testSupabase() {
+    const status = document.createElement("p");
+    status.id = "supabase-status";
+    status.style.textAlign = "center";
+    status.style.fontSize = "13px";
+    document.body.appendChild(status);
+
+    status.textContent = "Supabaseに接続中…";
+
+    const { data, error } = await supabase.auth.signInAnonymously();
+
+    if (error) {
+      status.textContent = "Supabase認証エラー：" + error.message;
+      console.error(error);
+      return;
+    }
+
+    status.textContent = "Supabase匿名認証に成功しました！";
+    console.log("Supabase user ID:", data.user.id);
+
+    window.supabaseClient = supabase;
+  }
+
+  testSupabase();
+</script>
+</body>
+</html>
 </body>
 </html>
